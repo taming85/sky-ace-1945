@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "SKY ACE 1945",
+  "short_name": "SKY ACE 1945",
+  "description": "6종 전투기 · 20개 고유 스테이지 · 20종 3D 아이템 · 랭킹 보드를 갖춘 1945 아케이드 슈팅 PWA 앱",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080c12",
+  "theme_color": "#080c12",
+  "lang": "ko-KR",
+  "categories": ["games", "arcade"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

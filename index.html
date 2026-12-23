@@ -6,9 +6,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#080c12">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>SKY ACE 1945 — 20스테이지 & 20종 아이템</title>
-<meta name="description" content="20개 고유 지형 스테이지, 6종 전투기, 20종 티어별 3D 아이템, 풍부한 멀티레이어 아케이드 사운드를 갖춘 1945 스타일 종스크롤 슈팅 웹앱">
+<meta name="description" content="20개 고유 지형 스테이지, 6종 전투기, 20종 티어별 3D 아이템, 풍부한 멀티레이어 아케이드 사운드를 갖춘 1945 스타일 종스크롤 슈팅 PWA 앱">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23105582'/><polygon points='16,4 28,22 18,19 16,28 14,19 4,22' fill='%23ffd34d'/></svg>">
 <style>
 *{box-sizing:border-box}
@@ -23,21 +26,26 @@ canvas{display:block;outline:none;cursor:crosshair}
 #autoBtn.on{border-color:#ffd34d;color:#ffd34d}
 #pauseBtn{right:10px;top:68px;width:32px;height:32px;border-radius:50%;background:rgba(15,24,36,.72);display:none}
 #codexBtn{left:10px;top:10px;padding:5px 10px;border-radius:14px;background:rgba(20,34,54,.82);border-color:#7cd4ff;color:#bfeaff;display:block}
-#dlBtn{left:10px;top:40px;padding:4px 9px;border-radius:14px;background:rgba(16,42,34,.82);border-color:#4ade80;color:#bbf7d0;display:block}
+#pwaBtn{left:10px;top:40px;padding:4px 9px;border-radius:14px;background:rgba(16,42,34,.84);border-color:#4ade80;color:#bbf7d0;display:block}
+#pwaBtn.ready{border-color:#fde047;color:#fef08a;background:rgba(24,52,36,.92)}
 #rankBtn{right:10px;top:10px;padding:5px 10px;border-radius:14px;background:rgba(46,32,14,.85);border-color:#fbbf24;color:#fde68a;display:block}
 #fsBtn{right:10px;top:40px;padding:4px 9px;border-radius:14px;background:rgba(24,32,48,.82);border-color:#cbd5e1;color:#f1f5f9;display:block}
 .playing #bombBtn,.playing #autoBtn,.playing #pauseBtn{display:block}
 .playing #fsBtn{top:104px;right:10px;width:32px;height:32px;padding:0;border-radius:50%;font-size:14px}
-.playing #codexBtn,.codex #codexBtn,.ranking #codexBtn{display:none}
-.playing #dlBtn,.codex #dlBtn,.ranking #dlBtn{display:none}
-.playing #rankBtn,.codex #rankBtn,.ranking #rankBtn{display:none}
-.codex #fsBtn,.ranking #fsBtn{display:none}
+.playing #codexBtn,.codex #codexBtn,.ranking #codexBtn,.pwa-open #codexBtn{display:none}
+.playing #pwaBtn,.selecting #pwaBtn,.codex #pwaBtn,.ranking #pwaBtn,.pwa-open #pwaBtn{display:none}
+.playing #rankBtn,.codex #rankBtn,.ranking #rankBtn,.pwa-open #rankBtn{display:none}
+.codex #fsBtn,.ranking #fsBtn,.pwa-open #fsBtn{display:none}
 #toast{position:absolute;left:12px;right:12px;bottom:86px;padding:9px 12px;border-radius:8px;background:rgba(8,16,30,.94);border:1.5px solid #fbbf24;color:#fef3c7;font:700 11.5px/1.45 system-ui;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 #toast.show{opacity:1}
+#updateToast{position:absolute;left:12px;right:12px;bottom:14px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(14,116,144,.96),rgba(30,58,138,.96));border:1.5px solid #7dd3fc;box-shadow:0 10px 26px rgba(0,0,0,.55);color:#fff;font:700 12px/1.35 system-ui;display:none;align-items:center;justify-content:space-between;gap:8px;z-index:35}
+#updateToast.show{display:flex}
+#updateToast button{flex-shrink:0;padding:6px 11px;border-radius:8px;border:1.5px solid #fef08a;background:#f59e0b;color:#111827;font:900 11.5px system-ui;cursor:pointer}
 :fullscreen #wrap,:-webkit-full-screen #wrap{border-radius:0;box-shadow:none}
+@media (display-mode: standalone){#wrap{border-radius:0;box-shadow:none}}
 #setupPanel{position:absolute;left:2.2%;right:2.2%;top:62.5%;display:none;flex-direction:column;gap:6px;padding:8px 10px;border-radius:8px;background:rgba(8,18,32,.88);border:1.5px solid rgba(124,212,255,.45);backdrop-filter:blur(6px)}
 .selecting #setupPanel{display:flex}
-.codex #setupPanel,.ranking #setupPanel{display:none}
+.codex #setupPanel,.ranking #setupPanel,.pwa-open #setupPanel{display:none}
 .setup-row{display:flex;align-items:center;gap:6px}
 .setup-lbl{color:#93c5fd;font:800 11px system-ui;white-space:nowrap}
 #pilotName{flex:1;min-width:0;padding:5px 8px;border-radius:6px;border:1.5px solid rgba(255,255,255,.28);background:rgba(0,0,0,.5);color:#fff;font:700 12px system-ui;outline:none}
@@ -48,9 +56,9 @@ canvas{display:block;outline:none;cursor:crosshair}
 .diff-btn.on[data-d="normal"]{background:rgba(56,189,248,.28);border-color:#38bdf8;color:#e0f2fe}
 .diff-btn.on[data-d="hard"]{background:rgba(239,68,68,.3);border-color:#f87171;color:#fecaca}
 #diffHint{font:600 10.5px system-ui;color:#cbd5e1;text-align:center}
-#rankModal{position:absolute;inset:0;display:none;flex-direction:column;padding:18px 14px 14px;background:rgba(6,12,24,.96);color:#f1f5f9;z-index:20}
-.ranking #rankModal{display:flex}
-#rankModal h2{margin:0 0 4px;text-align:center;font:900 20px "Arial Black",system-ui;color:#fde047;letter-spacing:1px}
+#rankModal,#pwaModal{position:absolute;inset:0;display:none;flex-direction:column;padding:18px 14px 14px;background:rgba(6,12,24,.96);color:#f1f5f9;z-index:20}
+.ranking #rankModal,.pwa-open #pwaModal{display:flex}
+#rankModal h2,#pwaModal h2{margin:0 0 4px;text-align:center;font:900 20px "Arial Black",system-ui;color:#fde047;letter-spacing:1px}
 #rankSub{text-align:center;font:700 11.5px system-ui;color:#93c5fd;margin-bottom:8px;min-height:16px}
 .rank-tabs{display:flex;gap:5px;margin-bottom:8px}
 .rank-tab{flex:1;padding:5px 0;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#cbd5e1;font:800 11px system-ui;cursor:pointer}
@@ -68,19 +76,31 @@ canvas{display:block;outline:none;cursor:crosshair}
 #rankFoot button{flex:1;padding:10px;border-radius:8px;border:1.5px solid rgba(255,255,255,.3);font:800 13px system-ui;color:#fff;cursor:pointer}
 #rankClose{background:#334155}
 #rankRetry{background:#d43828;border-color:#ffd34d}
+.pwa-card{margin-top:10px;padding:14px;border-radius:12px;background:rgba(15,28,48,.88);border:1.5px solid rgba(125,211,252,.32);display:flex;flex-direction:column;gap:10px}
+.pwa-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pwa-badge{padding:3px 9px;border-radius:999px;font:800 11px system-ui;background:rgba(56,189,248,.18);border:1px solid rgba(125,211,252,.45);color:#bae6fd}
+.pwa-badge.app{background:rgba(34,197,94,.22);border-color:#4ade80;color:#bbf7d0}
+.pwa-act{width:100%;padding:12px;border-radius:10px;border:1.5px solid rgba(255,255,255,.28);font:800 13.5px system-ui;color:#fff;cursor:pointer;text-align:center}
+.pwa-act.primary{background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc}
+.pwa-act.update{background:linear-gradient(135deg,#0f766e,#115e59);border-color:#5eead4}
+.pwa-act.sub{background:rgba(30,41,59,.88);border-color:rgba(148,163,184,.45);color:#e2e8f0;font-size:12.5px;padding:10px}
+#pwaStatusMsg{padding:10px 11px;border-radius:8px;background:rgba(8,16,30,.75);border:1px solid rgba(125,211,252,.22);font:600 11.5px/1.5 system-ui;color:#cbd5e1}
+.pwa-tip{margin-top:auto;padding:10px 11px;border-radius:8px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.28);font:600 11px/1.55 system-ui;color:#fde68a}
+#pwaClose{margin-top:10px;width:100%;padding:11px;border-radius:8px;border:1.5px solid rgba(255,255,255,.3);background:#334155;color:#fff;font:800 13px system-ui;cursor:pointer}
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="game" tabindex="0"></canvas>
   <button id="codexBtn" class="hud-btn" title="20종 아이템 도감 (I)">아이템 도감(20)</button>
-  <button id="dlBtn" class="hud-btn" title="단독 HTML 파일 저장 (브라우저 전체화면 실행용)">⬇ HTML 저장</button>
+  <button id="pwaBtn" class="hud-btn" title="앱 설치 및 자동 업데이트 확인">📲 앱 · v1.0.0</button>
   <button id="rankBtn" class="hud-btn" title="점수 랭킹 보드 (R)">🏆 랭킹</button>
   <button id="fsBtn" class="hud-btn" title="전체화면 전환 (F)">⛶ 전체화면</button>
   <button id="autoBtn" class="hud-btn on" title="자동 사격 (A)">AUTO ON</button>
   <button id="pauseBtn" class="hud-btn" title="일시정지 (P)">II</button>
-  <button id="bombBtn" class="hud-btn" title="폭탄 (X)">BOMB</button>
+  <button id="bombBtn" class="hud-btn" title="폭탄 (Space / X)">BOMB</button>
   <div id="toast"></div>
+  <div id="updateToast"><span id="updateToastTxt">✨ 새 버전 준비 완료!</span><button id="updateNowBtn">지금 업데이트</button></div>
   <div id="setupPanel">
     <div class="setup-row">
       <span class="setup-lbl">파일럿</span>
@@ -110,6 +130,24 @@ canvas{display:block;outline:none;cursor:crosshair}
       <button id="rankClose">닫기</button>
       <button id="rankRetry">▶ 다시 출격</button>
     </div>
+  </div>
+  <div id="pwaModal">
+    <h2>📲 SKY ACE 앱 & 업데이트</h2>
+    <div class="pwa-card">
+      <div class="pwa-meta">
+        <span class="pwa-badge" id="pwaVerBadge">현재 버전 v1.0.0</span>
+        <span class="pwa-badge" id="pwaModeBadge">🌐 브라우저 모드</span>
+      </div>
+      <button class="pwa-act primary" id="btnPwaInstall">📲 홈 화면에 앱 설치</button>
+      <button class="pwa-act update" id="btnPwaUpdate">🔄 최신 버전 확인 / 즉시 업데이트</button>
+      <button class="pwa-act sub" id="dlBtn">⬇ 단독 HTML 파일 저장 (오프라인 백업)</button>
+      <div id="pwaStatusMsg">💡 업데이트 시에도 파일럿 이름·랭킹 기록은 100% 그대로 유지됩니다!</div>
+    </div>
+    <div class="pwa-tip">
+      • <b>앱 설치 후 자동 업데이트</b>: 재설치 없이 새 버전이 배포되면 알림이 뜨고 버튼 한 번으로 최신판이 반영됩니다.<br>
+      • <b>오프라인 플레이</b>: 한 번 실행하면 비행기 모드/와이파이 없는 곳에서도 플레이 가능합니다.
+    </div>
+    <button id="pwaClose">닫기</button>
   </div>
 </div>
 <script>
@@ -379,7 +417,7 @@ loadRanks();
 
 /* ---------- input & DOM bindings ---------- */
 const keys={},touch={on:false,dx:0,dy:0};
-let autoFire=true,codexOpen=false,rankOpen=false,rankFilter='all',lastRankId='';
+let autoFire=true,codexOpen=false,rankOpen=false,pwaOpen=false,rankFilter='all',lastRankId='';
 const autoBtn=document.getElementById('autoBtn'),codexBtn=document.getElementById('codexBtn'),rankBtn=document.getElementById('rankBtn');
 const pilotInput=document.getElementById('pilotName'),diffHint=document.getElementById('diffHint');
 const rankListEl=document.getElementById('rankList'),rankSubEl=document.getElementById('rankSub');
@@ -424,7 +462,7 @@ function renderRanks(){
   rankListEl.innerHTML=html;
 }
 function openRank(sub=''){
-  rankOpen=true;codexOpen=false;
+  rankOpen=true;codexOpen=false;pwaOpen=false;
   if(rankSubEl)rankSubEl.textContent=sub||'난이도별 TOP 10 파일럿 기록 (로컬 자동 저장)';
   renderRanks();sfx.sel();
 }
@@ -495,6 +533,151 @@ dlBtn?.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()
 addEventListener('fullscreenchange',()=>{resize();updateFsLabel()});
 addEventListener('webkitfullscreenchange',()=>{resize();updateFsLabel()});
 
+/* ---------- PWA APP INSTALL & ZERO-REINSTALL OTA AUTO-UPDATE ENGINE ---------- */
+const APP_VERSION='1.0.0';
+let deferredInstallPrompt=null;
+const pwaBtn=document.getElementById('pwaBtn');
+const pwaVerBadge=document.getElementById('pwaVerBadge'),pwaModeBadge=document.getElementById('pwaModeBadge');
+const pwaStatusEl=document.getElementById('pwaStatusMsg');
+const btnPwaInstall=document.getElementById('btnPwaInstall'),btnPwaUpdate=document.getElementById('btnPwaUpdate'),pwaCloseBtn=document.getElementById('pwaClose');
+const updateToastEl=document.getElementById('updateToast'),updateToastTxt=document.getElementById('updateToastTxt'),updateNowBtn=document.getElementById('updateNowBtn');
+
+function isStandalonePWA(){
+  try{return (typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||(typeof navigator!=='undefined'&&navigator.standalone===true)}
+  catch(_){return false}
+}
+function setPwaStatus(msg){if(pwaStatusEl)pwaStatusEl.textContent=msg}
+function refreshPwaUi(){
+  const app=isStandalonePWA();
+  if(pwaBtn){
+    pwaBtn.textContent=deferredInstallPrompt?'📲 앱 설치 가능!':(app?`✅ 앱 · v${APP_VERSION}`:`📲 앱 · v${APP_VERSION}`);
+    pwaBtn.classList.toggle('ready',!!deferredInstallPrompt);
+  }
+  if(pwaVerBadge)pwaVerBadge.textContent=`현재 버전 v${APP_VERSION}`;
+  if(pwaModeBadge){
+    pwaModeBadge.textContent=app?'✅ 앱 모드 (전체화면)':'🌐 브라우저 모드';
+    pwaModeBadge.classList.toggle('app',app);
+  }
+  if(btnPwaInstall)btnPwaInstall.textContent=app?'✅ 앱으로 설치되어 실행 중':(deferredInstallPrompt?'📲 지금 바로 홈 화면에 설치':'📲 홈 화면에 앱 설치 방법');
+}
+function openPwa(){pwaOpen=true;rankOpen=false;codexOpen=false;refreshPwaUi();sfx.sel()}
+function closePwa(){pwaOpen=false;sfx.sel()}
+function showUpdateToast(newVer,notes=''){
+  if(updateToastTxt)updateToastTxt.textContent=`✨ 새 버전(v${newVer}) 준비 완료!${notes?' '+notes:''}`;
+  if(updateToastEl)updateToastEl.classList.add('show');
+}
+async function applySoftUpdateReload(){
+  try{sfx.sel()}catch(_){}
+  try{
+    if(typeof caches!=='undefined'){
+      const ks=await caches.keys();
+      await Promise.all(ks.map(k=>caches.delete(k)));
+    }
+    if(typeof navigator!=='undefined'&&'serviceWorker' in navigator){
+      const regs=await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r=>r.update().catch(()=>{})));
+    }
+  }catch(_){}
+  try{
+    const u=new URL(location.href);
+    u.searchParams.set('v',String(Date.now()));
+    location.replace(u.toString());
+  }catch(_){}
+}
+async function checkAndApplyUpdate(manual=false){
+  if(manual)setPwaStatus('🔍 최신 버전을 확인하고 있어요...');
+  const loc=typeof location!=='undefined'?location:null;
+  if(!loc||(loc.protocol!=='https:'&&loc.hostname!=='localhost'&&loc.hostname!=='127.0.0.1')){
+    if(manual)setPwaStatus(`📱 현재 로컬/미리보기 버전 v${APP_VERSION} 실행 중입니다. GitHub Pages(HTTPS)에 배포하면 원터치 자동 업데이트가 동작합니다!`);
+    return;
+  }
+  try{
+    const res=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw new Error('no version');
+    const info=await res.json();
+    if(info&&info.version&&info.version!==APP_VERSION){
+      if(manual){
+        setPwaStatus(`✨ 새 버전 v${info.version}을 발견했어요! 지금 바로 업데이트합니다...`);
+        setTimeout(applySoftUpdateReload,550);
+      }else{
+        showUpdateToast(info.version,info.shortNote||'');
+      }
+    }else if(manual){
+      setPwaStatus(`✅ 이미 최신 버전(v${APP_VERSION})을 사용 중입니다! (랭킹·설정 유지)`);
+    }
+  }catch(_){
+    if(manual){
+      setPwaStatus(`🔄 캐시를 새로고침하고 최신 상태로 다시 불러옵니다 (v${APP_VERSION})...`);
+      setTimeout(applySoftUpdateReload,500);
+    }
+  }
+}
+async function triggerPwaInstall(){
+  sfx.sel();
+  if(isStandalonePWA()){
+    setPwaStatus('✅ 이미 홈 화면 앱 모드(전체화면)로 설치되어 실행 중입니다!');
+    return;
+  }
+  if(deferredInstallPrompt){
+    try{
+      deferredInstallPrompt.prompt();
+      const ch=await deferredInstallPrompt.userChoice.catch(()=>({}));
+      deferredInstallPrompt=null;
+      setPwaStatus(ch&&ch.outcome==='accepted'?'🎉 앱 설치를 시작했어요! 잠시 후 홈 화면에 SKY ACE 1945 아이콘이 생성됩니다!':'💡 언제든 [📲 홈 화면에 앱 설치]를 다시 눌러 설치할 수 있어요.');
+      refreshPwaUi();
+      return;
+    }catch(_){}
+  }
+  const ua=typeof navigator!=='undefined'&&navigator.userAgent?navigator.userAgent:'';
+  if(/iPhone|iPad|iPod/i.test(ua)){
+    setPwaStatus('📱 아이폰·아이패드 설치: Safari 하단 [공유 ⬆️] → [홈 화면에 추가]를 눌러주세요!');
+  }else if(/Android/i.test(ua)){
+    setPwaStatus('📱 갤럭시·안드로이드 설치: 크롬/삼성 인터넷 우측 상단 [⋮ 메뉴] → [앱 설치] 또는 [홈 화면에 추가]를 눌러주세요!');
+  }else{
+    setPwaStatus('💻 PC 앱 설치: 크롬/엣지 주소창 우측의 [앱 설치 ⬇] 아이콘을 클릭하면 PC 전용 앱 창으로 설치됩니다! (HTTPS 배포 시 활성화)');
+  }
+}
+function initServiceWorkerAndUpdates(){
+  refreshPwaUi();
+  const loc=typeof location!=='undefined'?location:null;
+  const canSW=!!(loc&&(loc.protocol==='https:'||loc.hostname==='localhost'||loc.hostname==='127.0.0.1'));
+  if(!canSW)return;
+  if(typeof navigator!=='undefined'&&'serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').then(reg=>{
+      reg.addEventListener('updatefound',()=>{
+        const nw=reg.installing;if(!nw)return;
+        nw.addEventListener('statechange',()=>{
+          if(nw.state==='installed'&&navigator.serviceWorker.controller)showUpdateToast('최신','터치 한 번으로 적용!');
+        });
+      });
+    }).catch(()=>{});
+  }
+  setTimeout(()=>checkAndApplyUpdate(false),2500);
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;refreshPwaUi()});
+addEventListener('appinstalled',()=>{deferredInstallPrompt=null;setPwaStatus('✅ 홈 화면에 앱 설치가 완료되었습니다! 이제 앱 아이콘으로 전체화면 실행이 가능합니다!');refreshPwaUi()});
+pwaBtn?.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();initAudio();openPwa()});
+pwaCloseBtn?.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();closePwa()});
+btnPwaInstall?.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();initAudio();triggerPwaInstall()});
+btnPwaUpdate?.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();initAudio();checkAndApplyUpdate(true)});
+updateNowBtn?.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();applySoftUpdateReload()});
+initServiceWorkerAndUpdates();
+
+/* ---------- ANDROID / GALAXY TAB BACK-BUTTON GUARD ---------- */
+try{
+  if(typeof history!=='undefined'&&history.pushState){
+    const pushBackGuard=()=>{try{if(!history.state||!history.state.skyAceGuard)history.pushState({skyAceGuard:1},'')}catch(_){}};
+    addEventListener('pointerdown',pushBackGuard,{once:true});
+    addEventListener('popstate',()=>{
+      if(pwaOpen){closePwa();pushBackGuard();return}
+      if(rankOpen){closeRank();pushBackGuard();return}
+      if(codexOpen){codexOpen=false;sfx.sel();pushBackGuard();return}
+      if(G.state==='play'){pause();pushBackGuard();return}
+      if(G.state==='select'){G.state='title';sfx.sel();pushBackGuard();return}
+    });
+  }
+}catch(_){}
+
 addEventListener('keydown',e=>{
   if(document.activeElement===pilotInput)return;
   keys[e.code]=true;
@@ -506,10 +689,11 @@ addEventListener('blur',()=>{if(G.state==='play'){G.state='pause';BG_M.on=false}
 function toggleCodex(){
   if(G.state==='play'){G.state='pause';BG_M.on=false;codexOpen=true}
   else codexOpen=!codexOpen;
-  rankOpen=false;sfx.sel();
+  rankOpen=false;pwaOpen=false;sfx.sel();
 }
 function onKey(k){
   initAudio();
+  if(pwaOpen){if(k==='Escape'||k==='Enter'||k==='Space')closePwa();return}
   if(rankOpen){if(k==='Escape'||k==='Enter'||k==='Space'){closeRank();if(G.state==='over')G.state='title'}return}
   if(k==='KeyI'){toggleCodex();return}
   if(k==='KeyR'&&!['play'].includes(G.state)){openRank();return}
@@ -519,7 +703,7 @@ function onKey(k){
     if(k==='Enter'||k==='Space'){pause();return}
   }
   if(G.state==='cont'&&k==='KeyN'){G.cont=1;return}
-  if(['Enter','Space','KeyZ'].includes(k)&&!['play','pause','clear'].includes(G.state))start();
+  if(['Enter','Space','KeyZ'].includes(k)&&!['play','pause','clear'].includes(G.state)){start();return}
   if(G.state==='select'){
     if(k==='ArrowLeft'||k==='KeyA'){G.sel=(G.sel+5)%6;sfx.sel()}
     if(k==='ArrowRight'||k==='KeyD'){G.sel=(G.sel+1)%6;sfx.sel()}
@@ -530,7 +714,7 @@ function onKey(k){
     if(k==='Digit2'){setDiff('normal');sfx.sel()}
     if(k==='Digit3'){setDiff('hard');sfx.sel()}
   }
-  if(k==='KeyX'||k==='KeyC')bomb();
+  if(k==='KeyX'||k==='KeyC'||(k==='Space'&&G.state==='play'))bomb();
   if(k==='KeyF')toggleFullscreen();
   if(k==='KeyP'||k==='Escape')pause();
   if(k==='KeyM')muted=!muted;
@@ -540,6 +724,7 @@ function lp(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.wi
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();initAudio();if(document.activeElement===pilotInput)pilotInput.blur();cv.focus();
   const[x,y]=lp(e);
+  if(pwaOpen){closePwa();return}
   if(rankOpen){closeRank();if(G.state==='over')G.state='title';return}
   if(codexOpen){codexOpen=false;sfx.sel();return}
   if(G.state==='select'){
@@ -1811,26 +1996,26 @@ function updPlayer(){
   P.x=clamp(P.x,18,W-18);P.y=clamp(P.y,26,H-26);
   const spreadW=P.wing>0?38:32;
   for(let i=0;i<2;i++){P.ox[i]+=(P.x+(i?spreadW:-spreadW)-P.ox[i])*.22;P.oy[i]+=(P.y+(P.wing>0?4:10)-P.oy[i])*.22}
-  if(autoFire||keys.KeyZ||keys.Space||touch.on)shoot();
+  if(autoFire||keys.KeyZ||touch.on)shoot();
 }
 
 /* ---------- game flow ---------- */
 function start(){
-  initAudio();codexOpen=false;rankOpen=false;
+  initAudio();codexOpen=false;rankOpen=false;pwaOpen=false;
   if(G.state==='title'){G.state='select';sfx.sel()}
   else if(G.state==='select'){P=newPlayer(G.sel);G.score=0;G.credits=0;G.ranked=false;G.stage=G.startStg;G.loop=0;G.dropCount=0;startStage(false)}
   else if(G.state==='cont'){const df=curDiff(),pl=PLANES[P.ty];G.credits++;G.score=G.credits;G.ranked=false;Object.assign(P,{lives:df.lives,bombs:df.bombs,shield:Math.min(4,(df.shield||0)+(pl.bonusShield||0)),x:W/2,y:H+40,enter:50,inv:200,dead:0,mcd:0,wmcd:0});G.state='play';BG_M.on=true}
   else if(G.state==='over')G.state='title';
 }
-function pause(){if(G.state==='play'){G.state='pause';BG_M.on=false;touch.on=false}else if(G.state==='pause'){G.state='play';codexOpen=false;rankOpen=false;BG_M.on=true}}
+function pause(){if(G.state==='play'){G.state='pause';BG_M.on=false;touch.on=false}else if(G.state==='pause'){G.state='play';codexOpen=false;rankOpen=false;pwaOpen=false;BG_M.on=true}}
 function goToTitle(){
   G.state='title';BG_M.on=false;BG_M.boss=false;
-  codexOpen=false;rankOpen=false;
+  codexOpen=false;rankOpen=false;pwaOpen=false;
   G.shake=0;G.flash=0;G.banner=0;G.warn=0;G.alertT=0;G.trans=0;G.cruise=0;G.clear=0;G.dying=0;G.bombT=0;G.wind=0;G.stormT=0;G.radarJam=0;
   G.boss=null;BG_OLD=null;touch.on=false;
   [E,PB,EB,IT,FX,TX,TM,HZ,FL,BOLT].forEach(a=>a.length=0);
   G.ev=[];G.ei=0;G.transClouds.length=0;
-  wrap.classList.remove('playing','selecting','codex','ranking');
+  wrap.classList.remove('playing','selecting','codex','ranking','pwa-open');
   updateFsLabel();
   sfx.sel();
 }
@@ -1894,7 +2079,8 @@ function update(){
   wrap.classList.toggle('selecting',G.state==='select');
   wrap.classList.toggle('codex',codexOpen);
   wrap.classList.toggle('ranking',rankOpen);
-  if(G.state==='pause'||codexOpen||rankOpen)return;
+  wrap.classList.toggle('pwa-open',pwaOpen);
+  if(G.state==='pause'||codexOpen||rankOpen||pwaOpen)return;
 
   if(G.trans>0){
     G.trans--;
@@ -1917,7 +2103,7 @@ function update(){
   updPlayer();
 
   ['laser','miss','rapid','wing','spread','pierce','tesla','napalm','orbit','cryo','rail','ghost'].forEach(k=>{if(P[k]>0)P[k]--});
-  const firing=autoFire||keys.KeyZ||keys.Space||touch.on;
+  const firing=autoFire||keys.KeyZ||touch.on;
   P.beam=!P.dead&&!P.enter&&P.laser>0&&firing;
   if(P.beam){
     sfx.laserHum();
@@ -2526,7 +2712,7 @@ function menus(){
 
     if(G.t%54<36)text('PRESS START',W/2,576,25,'#ffd34d');
     text('Enter · Space · 화면 클릭/탭',W/2,606,13,'#d2e0ee');
-    ['이동: 방향키/WASD 또는 드래그 · 자동사격 기본 ON (A 전환)','폭탄: X · 도감: I · 랭킹: R · 일시정지: P · 음소거: M'].forEach((s,i)=>text(s,W/2,648+i*22,12,'#a6b8c9'));
+    ['이동: 방향키/WASD 또는 드래그 · 자동사격 기본 ON (A 전환)','폭탄: Space / X · 도감: I · 랭킹: R · 일시정지: P · 음소거: M'].forEach((s,i)=>text(s,W/2,648+i*22,12,'#a6b8c9'));
   }else{
     text('출격 준비',W/2,44,23,'#f7f3e6');
     text('기체 선택 (6종) · Q/E 스테이지 · 1/2/3 난이도',W/2,68,11,'#cfdce8');
