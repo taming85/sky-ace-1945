@@ -126,7 +126,7 @@ canvas{display:block;outline:none;cursor:crosshair}
 <div id="wrap">
   <canvas id="game" tabindex="0"></canvas>
   <button id="codexBtn" class="hud-btn" title="20종 아이템 도감 (I)">아이템 도감(20)</button>
-  <button id="pwaBtn" class="hud-btn" title="앱 설치 및 자동 업데이트 확인">📲 앱 · v1.0.2</button>
+  <button id="pwaBtn" class="hud-btn" title="앱 설치 및 자동 업데이트 확인">📲 앱 · v1.0.3</button>
   <button id="rankBtn" class="hud-btn" title="점수 랭킹 보드 (R)">🏆 랭킹</button>
   <button id="fsBtn" class="hud-btn" title="전체화면 전환 (F)">⛶ 전체화면</button>
   <button id="autoBtn" class="hud-btn on" title="자동 사격 (A)">AUTO ON</button>
@@ -168,7 +168,7 @@ canvas{display:block;outline:none;cursor:crosshair}
     <h2>📲 SKY ACE 앱 & 업데이트</h2>
     <div class="pwa-card">
       <div class="pwa-meta">
-        <span class="pwa-badge" id="pwaVerBadge">현재 버전 v1.0.2</span>
+        <span class="pwa-badge" id="pwaVerBadge">현재 버전 v1.0.3</span>
         <span class="pwa-badge" id="pwaModeBadge">🌐 브라우저 모드</span>
       </div>
       <button class="pwa-act primary" id="btnPwaInstall">📲 홈 화면에 앱 설치</button>
@@ -339,6 +339,15 @@ const sfx={
     const j=rnd(.9,1.12);
     tone((armor?1850:1450)*j,.032,'triangle',.048,680*j);
     noise(.025,.05,4200,1400,'highpass');
+  },
+  phase(){
+    noise(.7,.2,300,2400,'bandpass',0,true,1.4);
+    tone(110,.5,'sawtooth',.09,330);tone(220,.5,'triangle',.07,660,.12);tone(880,.25,'sine',.05,1320,.4);
+  },
+  bossDown(){
+    noise(1.6,.3,2200,70,'lowpass',0,true);
+    tone(300,1.2,'sawtooth',.1,40);tone(150,1.4,'square',.06,30,.1);
+    [0,.18,.36].forEach((d,i)=>tone(660*(1+i*.25),.3,'triangle',.06,330*(1+i*.25),.9+d));
   },
   boom(s=1){
     if(!gate('boom',48))return;
@@ -612,7 +621,7 @@ addEventListener('fullscreenchange',()=>{resize();updateFsLabel()});
 addEventListener('webkitfullscreenchange',()=>{resize();updateFsLabel()});
 
 /* ---------- PWA APP INSTALL & ZERO-REINSTALL OTA AUTO-UPDATE ENGINE ---------- */
-const APP_VERSION='1.0.2';
+const APP_VERSION='1.0.3';
 let deferredInstallPrompt=null;
 const pwaBtn=document.getElementById('pwaBtn');
 const pwaVerBadge=document.getElementById('pwaVerBadge'),pwaModeBadge=document.getElementById('pwaModeBadge');
@@ -1883,7 +1892,13 @@ function bossUpdate(b){
   b.x=W/2+Math.sin(b.bt*.0085)*sway;
   if(b.ty>1)b.y=b.ty0+Math.sin(b.bt*.017)*(b.ty===6?10:14);
   const r=b.hp/b.max,easy=G.diff==='easy',hard=G.diff==='hard';
-  b.ph=r>.66?0:r>.33?1:2;
+  const oph=b.ph;b.ph=r>.66?0:r>.33?1:2;
+  if(oph!==undefined&&b.ph>oph&&!b.dead){
+    EB.length=0;b.cd=70;G.shake=Math.max(G.shake,14);G.flash=Math.max(G.flash,10);
+    explode(b.x+b.cx,b.y+b.cy,2.6);ring2(b.x+b.cx,b.y+b.cy,'#ffd27a',210);
+    for(let i=0;i<5;i++)explode(b.x+rnd(-90,90),b.y+rnd(-60,60),1.4);
+    tx(b.x,b.y-90,b.ph===2?'FINAL PHASE!':'PHASE UP!','#ffb86b');sfx.phase();
+  }
   if(P.dead||b.dead)return;
 
   const ef=Math.max(1.15,fr());
@@ -1914,6 +1929,14 @@ function bossUpdate(b){
   }else{
     const nSpread=Math.min(13,6+Math.floor(b.stageNum*.42));
     const nRing=Math.min(26,13+Math.floor(b.stageNum*.68));
+    const sv=b.stageNum%4;
+    if(b.ph>=1&&(b.spc=(b.spc||0)+1)%4===0){
+      if(sv===0){for(let x=26;x<W;x+=46){if(Math.abs(x-P.x)>66)eShot(x,cy-20,Math.PI/2,nSpd(2.2))}}
+      else if(sv===1){const o=b.bt*.05;ring(cx,cy,12,nSpd(2.3),o);ring(cx,cy,12,nSpd(1.8),o+TAU/24)}
+      else if(sv===2){spread(26,cy,4,.16,nSpd(2.6));spread(W-26,cy,4,.16,nSpd(2.6))}
+      else{ring(cx,cy,14,nSpd(2.2),b.bt*.04);ring(cx,cy,14,nSpd(2.2),-b.bt*.04+TAU/28)}
+      b.cd=Math.max(60,84*nf);sfx.he();return;
+    }
     if(b.ph===0){
       if(b.ty===5){
         const fn=Math.min(6,3+Math.floor(b.stageNum/6));
@@ -1952,7 +1975,8 @@ function hitBoss(b,bl){
 }
 function dmgBoss(b,d){
   b.hp-=d;b.hit=3;addScore(15);sfx.hit(true);
-  if(b.hp<=0&&!b.dead){b.dead=1;G.dying=160;EB.length=0;addScore(40000*G.stage*(1+G.loop));sfx.big();BG_M.on=false;BG_M.boss=false}
+  if(Math.random()<.5)FX.push({ty:'sp',x:b.x+rnd(-50,50),y:b.y+rnd(-30,40),vx:rnd(-3,3),vy:rnd(-3,3),t:0,l:rnd(12,22),col:'#fff3b0'});
+  if(b.hp<=0&&!b.dead){b.dead=1;G.dying=160;EB.length=0;addScore(40000*G.stage*(1+G.loop));sfx.bossDown();BG_M.on=false;BG_M.boss=false}
 }
 function bossDraw(b){
   c.save();c.translate(b.x,b.y);const hs=b.hit?'#fff':null;
@@ -2457,6 +2481,7 @@ function update(){
     if(G.dying){
       G.dying--;G.shake=7;
       if(G.dying%5===0){explode(B.x+rnd(-120,120),B.y+rnd(-100,100),1.6);sfx.boom(1.3)}
+      if(G.dying%40===0&&G.dying>20)ring2(B.x+rnd(-60,60),B.y+rnd(-40,40),'#ffe9a8',150+rnd(0,60));
       if(G.dying===20){for(let i=0;i<7;i++)explode(B.x+rnd(-65,65),B.y+rnd(-65,65),3.2);G.flash=28;sfx.big()}
       if(G.dying===0){G.boss=null;G.state='clear';G.clear=240;G.bonus=P.bombs*5000+P.lives*10000;addScore(G.bonus);sfx.stageClear()}
     }
